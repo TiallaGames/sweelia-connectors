@@ -21,9 +21,5 @@
     "claude-code",
     "codex"
   ],
-  "network": {
-    "hosts": [
-      "tialla.org"
-    ]
-  }
+  "icon": "./.claude-plugin/icon.png"
 }

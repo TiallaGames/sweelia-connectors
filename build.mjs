@@ -37,7 +37,7 @@ for (const kind of ['claude', 'codex']) {
   const hooks = {};
   for (const event of ['SessionStart', 'UserPromptSubmit', 'PostToolUse', 'Stop', ...(claude ? [] : ['Interrupt'])])
     hooks[event] = [{ hooks: [{ type: 'command', command, timeout: 6 }] }];
-  put(dir + '.' + kind + '-plugin/plugin.json', claude ? { ...base, network: { hosts: ['tialla.org'] } } : {
+  put(dir + '.' + kind + '-plugin/plugin.json', claude ? { ...base, icon: './.claude-plugin/icon.png' } : {
     ...base, hooks: './hooks/hooks.json', mcpServers: './.mcp.json', skills: './skills/',
     interface: { displayName: 'Sweelia', shortDescription: 'Clean up after your coding agents', longDescription: description, developerName: 'TIALLA', category: 'Developer Tools',
       websiteURL: 'https://tialla.org/sweelia', privacyPolicyURL: repo + '/blob/main/PRIVACY.md', brandColor: '#6A3DB1', logo: './assets/icon.png', composerIcon: './assets/icon.png',
@@ -53,6 +53,13 @@ for (const kind of ['claude', 'codex']) {
   if (!claude) put(dir + 'assets/icon.png', icon);
   put(dir + 'README.md', fs.readFileSync('README.md', 'utf8').replace(/\]\((PRIVACY\.md|LICENSE)\)/g, '](' + repo + '/blob/main/$1)').replace(/src="assets\//g, 'src="https://raw.githubusercontent.com/TiallaGames/sweelia-connectors/main/assets/'));
 }
+// The Claude directory takes local servers, hooks and scripts only from Verified organizations.
+// This edition is instructions alone: Claude lists leftovers with its own file tools.
+const lite = 'plugins/claude-directory/';
+put(lite + '.claude-plugin/plugin.json', { ...base, version: '1.0.0', displayName: 'Sweelia', icon: './.claude-plugin/icon.png',
+  description: 'Find what AI coding agents leave behind on Windows: logs, screenshots, build output and old temp files. Read-only list with sizes and advice on what to keep.' });
+put(lite + '.claude-plugin/icon.png', icon);
+put(lite + 'LICENSE', fs.readFileSync('LICENSE', 'utf8').replace(/\r\n/g, '\n'));
 put('bundle/bridge.mjs', bridge);
 put('bundle/icon.png', icon);
 put('bundle/manifest.json', { manifest_version: '0.3', name, version, description, author, display_name: 'Sweelia', homepage: base.homepage, documentation: repo, support: repo + '/issues', icon: 'icon.png', keywords,
