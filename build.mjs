@@ -57,7 +57,8 @@ for (const kind of ['claude', 'codex']) {
 // This edition is instructions alone: Claude lists leftovers with its own file tools.
 const lite = 'plugins/claude-directory/';
 put(lite + '.claude-plugin/plugin.json', { ...base, version: '1.0.0', displayName: 'Sweelia', icon: './.claude-plugin/icon.png',
-  description: 'Find what AI coding agents leave behind on Windows: logs, screenshots, build output and old temp files. Read-only list with sizes and advice on what to keep.' });
+  description: 'Find what AI coding agents leave behind on Windows: logs, screenshots, build output and old temp files. Read-only list with sizes and advice on what to keep.',
+  privacyPolicyUrl: base.repository + '/blob/main/PRIVACY.md', supportUrl: base.repository + '/issues', documentationUrl: base.repository + '/tree/main/plugins/claude-directory#readme' });
 put(lite + '.claude-plugin/icon.png', icon);
 put(lite + 'LICENSE', fs.readFileSync('LICENSE', 'utf8').replace(/\r\n/g, '\n'));
 put('bundle/bridge.mjs', bridge);

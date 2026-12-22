@@ -22,5 +22,8 @@
     "codex"
   ],
   "displayName": "Sweelia",
-  "icon": "./.claude-plugin/icon.png"
+  "icon": "./.claude-plugin/icon.png",
+  "privacyPolicyUrl": "https://github.com/TiallaGames/sweelia-connectors/blob/main/PRIVACY.md",
+  "supportUrl": "https://github.com/TiallaGames/sweelia-connectors/issues",
+  "documentationUrl": "https://github.com/TiallaGames/sweelia-connectors/tree/main/plugins/claude-directory#readme"
 }
