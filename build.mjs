@@ -67,7 +67,7 @@ execFileSync('python', ['-c', `
 import sys,zipfile
 with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_STORED) as z:
     for n in ('manifest.json','bridge.mjs','icon.png'):
-        i=zipfile.ZipInfo(n,(2026,1,1,0,0,0)); i.external_attr=0o644<<16
+        i=zipfile.ZipInfo(n,(2026,1,1,0,0,0)); i.create_system=3; i.external_attr=0o644<<16
         z.writestr(i,open('bundle/'+n,'rb').read())
 `, archive]);
 const server = JSON.parse(fs.readFileSync('server.json', 'utf8'));
