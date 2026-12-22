@@ -56,7 +56,7 @@ for (const kind of ['claude', 'codex']) {
 // The Claude directory takes local servers, hooks and scripts only from Verified organizations.
 // This edition is instructions alone: Claude lists leftovers with its own file tools.
 const lite = 'plugins/claude-directory/';
-put(lite + '.claude-plugin/plugin.json', { ...base, version: '1.0.1', displayName: 'Sweelia', icon: './.claude-plugin/icon.png',
+put(lite + '.claude-plugin/plugin.json', { ...base, version: '1.0.2', displayName: 'Sweelia', icon: './.claude-plugin/icon.png',
   description: 'Find what AI coding agents leave behind on Windows: logs, screenshots, build output and old temp files. Read-only list with sizes and advice on what to keep.',
   privacyPolicyUrl: base.repository + '/blob/main/PRIVACY.md', supportUrl: base.repository + '/issues', documentationUrl: base.repository + '/tree/main/plugins/claude-directory#readme' });
 put(lite + '.claude-plugin/icon.png', icon);
