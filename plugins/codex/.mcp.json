@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "sweelia": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/bridge.mjs"
+      ]
+    }
+  }
+}

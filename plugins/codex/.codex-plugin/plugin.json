@@ -1,0 +1,17 @@
+{
+  "name": "sweelia",
+  "version": "1.0.0",
+  "description": "Review AI coding artifacts and create temporary output folders with Sweelia Desktop for Windows.",
+  "author": {
+    "name": "TIALLA"
+  },
+  "hooks": "./hooks/hooks.json",
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Sweelia",
+    "shortDescription": "Review AI coding artifacts and create temporary output folders with Sweelia Desktop for Windows.",
+    "developerName": "TIALLA",
+    "category": "Developer Tools"
+  }
+}

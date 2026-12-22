@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.TiallaGames/sweelia",
+  "title": "Sweelia",
+  "description": "Connect Sweelia Desktop for Windows to review AI coding artifacts and create temporary folders.",
+  "repository": {
+    "url": "https://github.com/TiallaGames/sweelia-connectors",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/TiallaGames/sweelia-connectors/releases/download/v1.0.0/sweelia.mcpb",
+      "fileSha256": "74c35ac7f5b16f40adc601e9889812e00f2f0c3da5d9223cbc6a0d50d6a0f2e0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

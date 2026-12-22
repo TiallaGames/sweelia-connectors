@@ -1,0 +1,20 @@
+{
+  "name": "tialla",
+  "owner": {
+    "name": "TIALLA"
+  },
+  "metadata": {
+    "description": "Review AI coding artifacts and create temporary output folders with Sweelia Desktop for Windows."
+  },
+  "plugins": [
+    {
+      "name": "sweelia",
+      "version": "1.0.0",
+      "description": "Review AI coding artifacts and create temporary output folders with Sweelia Desktop for Windows.",
+      "author": {
+        "name": "TIALLA"
+      },
+      "source": "./plugins/claude"
+    }
+  ]
+}

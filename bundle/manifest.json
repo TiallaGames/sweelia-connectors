@@ -1,0 +1,40 @@
+{
+  "manifest_version": "0.3",
+  "name": "sweelia",
+  "version": "1.0.0",
+  "description": "Review AI coding artifacts and create temporary output folders with Sweelia Desktop for Windows.",
+  "author": {
+    "name": "TIALLA"
+  },
+  "display_name": "Sweelia",
+  "homepage": "https://tialla.org/sweelia",
+  "compatibility": {
+    "platforms": [
+      "win32"
+    ]
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "bridge.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/bridge.mjs"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "sweelia_status",
+      "description": "Check the desktop version"
+    },
+    {
+      "name": "sweelia_scratch",
+      "description": "Create a temporary folder"
+    },
+    {
+      "name": "sweelia_review",
+      "description": "Open the local review window"
+    }
+  ]
+}
