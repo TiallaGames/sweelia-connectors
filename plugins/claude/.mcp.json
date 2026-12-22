@@ -3,7 +3,8 @@
     "sweelia": {
       "command": "node",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/bridge.mjs"
+        "${CLAUDE_PLUGIN_ROOT}/bridge.mjs",
+        "claude"
       ]
     }
   }

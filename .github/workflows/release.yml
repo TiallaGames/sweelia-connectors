@@ -1,0 +1,37 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  id-token: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Rebuild and compare with the committed packages
+        run: |
+          node build.mjs
+          git diff --exit-code
+          test "v$(jq -r .version server.json)" = "$GITHUB_REF_NAME"
+      - name: Publish the extension
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" release/sweelia.mcpb --verify-tag --title "Sweelia Connectors ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
+      - name: Verify the publisher and release
+        run: |
+          curl -fsSL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.41/mcp-publisher_linux_amd64.tar.gz -o "$RUNNER_TEMP/publisher.tar.gz"
+          echo "19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821  $RUNNER_TEMP/publisher.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/publisher.tar.gz" -C "$RUNNER_TEMP" mcp-publisher
+          curl -fsSL --retry 5 --retry-all-errors "$(jq -r '.packages[0].identifier' server.json)" -o "$RUNNER_TEMP/sweelia.mcpb"
+          echo "$(jq -r '.packages[0].fileSha256' server.json)  $RUNNER_TEMP/sweelia.mcpb" | sha256sum -c -
+          "$RUNNER_TEMP/mcp-publisher" validate server.json
+      - name: Publish to the MCP Registry
+        run: |
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish

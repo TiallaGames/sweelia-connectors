@@ -1,17 +1,44 @@
 {
   "name": "sweelia",
-  "version": "1.0.1",
-  "description": "Review AI coding artifacts and create temporary output folders with Sweelia Desktop for Windows.",
+  "version": "1.1.0",
+  "description": "Find and clean up what AI coding agents leave behind: logs, screenshots, build output and temp files. Preview works on its own. Quarantine and restore use the free Sweelia app for Windows.",
   "author": {
-    "name": "TIALLA"
+    "name": "TIALLA",
+    "email": "hello@tialla.org",
+    "url": "https://tialla.org"
   },
+  "homepage": "https://tialla.org/sweelia",
+  "repository": "https://github.com/TiallaGames/sweelia-connectors",
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": [
+    "cleanup",
+    "disk-space",
+    "disk-full",
+    "build-artifacts",
+    "temp-files",
+    "logs",
+    "windows",
+    "claude-code",
+    "codex"
+  ],
   "hooks": "./hooks/hooks.json",
   "mcpServers": "./.mcp.json",
   "skills": "./skills/",
   "interface": {
     "displayName": "Sweelia",
-    "shortDescription": "Review AI coding artifacts and create temporary output folders with Sweelia Desktop for Windows.",
+    "shortDescription": "Clean up after your coding agents",
+    "longDescription": "Find and clean up what AI coding agents leave behind: logs, screenshots, build output and temp files. Preview works on its own. Quarantine and restore use the free Sweelia app for Windows.",
     "developerName": "TIALLA",
-    "category": "Developer Tools"
+    "category": "Developer Tools",
+    "websiteURL": "https://tialla.org/sweelia",
+    "privacyPolicyURL": "https://github.com/TiallaGames/sweelia-connectors/blob/main/PRIVACY.md",
+    "brandColor": "#6A3DB1",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png",
+    "defaultPrompt": [
+      "What did the last session leave behind?",
+      "What is filling up my disk?",
+      "Install Sweelia Desktop"
+    ]
   }
 }

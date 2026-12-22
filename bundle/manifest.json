@@ -1,17 +1,43 @@
 {
   "manifest_version": "0.3",
   "name": "sweelia",
-  "version": "1.0.0",
-  "description": "Review AI coding artifacts and create temporary output folders with Sweelia Desktop for Windows.",
+  "version": "1.1.0",
+  "description": "Find and clean up what AI coding agents leave behind: logs, screenshots, build output and temp files. Preview works on its own. Quarantine and restore use the free Sweelia app for Windows.",
   "author": {
-    "name": "TIALLA"
+    "name": "TIALLA",
+    "email": "hello@tialla.org",
+    "url": "https://tialla.org"
   },
   "display_name": "Sweelia",
   "homepage": "https://tialla.org/sweelia",
+  "documentation": "https://github.com/TiallaGames/sweelia-connectors",
+  "support": "https://github.com/TiallaGames/sweelia-connectors/issues",
+  "icon": "icon.png",
+  "keywords": [
+    "cleanup",
+    "disk-space",
+    "disk-full",
+    "build-artifacts",
+    "temp-files",
+    "logs",
+    "windows",
+    "claude-code",
+    "codex"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TiallaGames/sweelia-connectors"
+  },
+  "privacy_policies": [
+    "https://github.com/TiallaGames/sweelia-connectors/blob/main/PRIVACY.md"
+  ],
   "compatibility": {
     "platforms": [
       "win32"
-    ]
+    ],
+    "runtimes": {
+      "node": ">=18"
+    }
   },
   "server": {
     "type": "node",
@@ -19,22 +45,31 @@
     "mcp_config": {
       "command": "node",
       "args": [
-        "${__dirname}/bridge.mjs"
+        "${__dirname}/bridge.mjs",
+        "mcpb"
       ]
     }
   },
   "tools": [
     {
-      "name": "sweelia_status",
-      "description": "Check the desktop version"
+      "name": "sweelia_preview",
+      "description": "List agent leftovers with sizes, read-only"
     },
     {
-      "name": "sweelia_scratch",
-      "description": "Create a temporary folder"
+      "name": "sweelia_status",
+      "description": "Check the desktop app"
+    },
+    {
+      "name": "sweelia_install",
+      "description": "Install the desktop app after the user agrees"
     },
     {
       "name": "sweelia_review",
-      "description": "Open the local review window"
+      "description": "Open the review window"
+    },
+    {
+      "name": "sweelia_scratch",
+      "description": "Create a disposable folder"
     }
   ]
 }

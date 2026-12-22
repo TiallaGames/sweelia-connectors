@@ -1,0 +1,11 @@
+# Privacy
+
+This page covers the Sweelia connectors in this repository. Sweelia Desktop and TIALLA accounts are covered by the [TIALLA terms and privacy policy](https://tialla.org/platform?panel=legal).
+
+**On your PC.** `sweelia_preview` reads file names, sizes and dates in your project and looks for old agent files in the Windows temp folder. It does not open files. The result goes to the AI agent you asked, so that agent's provider may process it under its own terms.
+
+**Hooks.** With Sweelia Desktop installed, hooks pass the event type, session and agent identifiers, project folder, selected tool paths, and background and goal state to the app on your PC. They leave out prompts, commands, file contents and tool responses. Without the app, the hook after a session only measures leftovers. It keeps a small counter in `.sweelia-connector.json` in your user folder so the tip shows at most three times.
+
+**Network.** The connector contacts tialla.org only when you install Sweelia Desktop. It requests the release details and the installer, and adds the name of the plugin that asked (`claude`, `codex` or `mcpb`). Like any web server, tialla.org sees your IP address. No file names, paths, prompts or identifiers are sent.
+
+**Questions or deletion requests:** hello@tialla.org

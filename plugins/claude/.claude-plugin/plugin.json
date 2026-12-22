@@ -1,10 +1,26 @@
 {
   "name": "sweelia",
-  "version": "1.0.0",
-  "description": "Review AI coding artifacts and create temporary output folders with Sweelia Desktop for Windows.",
+  "version": "1.1.0",
+  "description": "Find and clean up what AI coding agents leave behind: logs, screenshots, build output and temp files. Preview works on its own. Quarantine and restore use the free Sweelia app for Windows.",
   "author": {
-    "name": "TIALLA"
+    "name": "TIALLA",
+    "email": "hello@tialla.org",
+    "url": "https://tialla.org"
   },
+  "homepage": "https://tialla.org/sweelia",
+  "repository": "https://github.com/TiallaGames/sweelia-connectors",
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": [
+    "cleanup",
+    "disk-space",
+    "disk-full",
+    "build-artifacts",
+    "temp-files",
+    "logs",
+    "windows",
+    "claude-code",
+    "codex"
+  ],
   "network": {
     "hosts": [
       "tialla.org"
