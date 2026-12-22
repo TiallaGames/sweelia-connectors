@@ -8,33 +8,27 @@ List first. Delete nothing unless the user picks specific items after seeing the
 
 ## 1. Measure
 
-Work in the current project folder and use your own file and shell tools with read-only commands. Do not open file contents or follow links. Never scan a drive root or the whole user folder.
+Work in the current project folder with read-only file listings. Add up file sizes per folder. Do not open file contents or follow links. Never scan a whole drive or the whole user folder.
 
 | Group | Look for |
 | --- | --- |
-| Leftovers, normally recreated by the next build or test | `obj`, `.next`, `.nuxt`, `.turbo`, `__pycache__`, `.pytest_cache`, `coverage`, `test-results`, `playwright-report`, `target` next to a `Cargo.toml`, and loose `*.log`, `*.tmp`, `*.dmp`, `*.obj`, `*.pdb` files |
-| Check first, may contain deliverables | `build`, `dist`, `out`, `bin`, `release`, and images named like screenshots |
-| Installed packages, can be reinstalled | `node_modules`, `.venv` |
-| Old agent files in the temp folder | Names starting with `claude`, `tmpclaude`, `codex`, `playwright`, `puppeteer` or `pytest-of`, and `*.node` files, directly in the temp folder and unchanged for more than a day |
-
-On Windows PowerShell, this measures one folder:
-
-```powershell
-(Get-ChildItem -LiteralPath 'FOLDER' -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
-```
+| Leftovers, normally recreated by the next build or test | Folders named `obj`, `.next`, `.nuxt`, `.turbo`, `__pycache__`, `.pytest_cache`, `coverage`, `test-results` or `playwright-report`, the `target` folder of a Rust project, and loose log, temp, crash dump, object and debug symbol files |
+| Check first, may contain deliverables | Folders named `build`, `dist`, `out`, `bin` or `release`, and images named like screenshots |
+| Dependency folders, can be fetched again | `node_modules` and Python virtual environments |
+| Old agent files in the temp folder | Items directly in the temp folder whose names start with the name of a coding agent or a browser test tool, unchanged for more than a day |
 
 Files changed in the last day may belong to a session that is still running. Leave them out of the temp group.
 
 ## 2. Report
 
-Give the total for each group and the largest items with their sizes. If a scan was cut short, say that the real total may be higher.
+Give the total for each group and the largest items with their sizes. If a listing was cut short, say that the real total may be higher.
 
-In a Git repository, run `git ls-files` on the candidates. Tracked files are part of the project and are not leftovers.
+Files tracked by version control are part of the project and are not leftovers.
 
 ## 3. Advise
 
-- Keep source, signed or shipped installers, anything needed to reproduce a bug, accounts, keys, databases and model files.
-- Say what a rebuild or reinstall will cost before suggesting `node_modules` or build caches.
+- Keep source, signed or shipped releases, anything needed to reproduce a bug, accounts, keys, databases and model files.
+- Say what a rebuild or fetching dependencies again will cost before suggesting build caches or dependency folders.
 - If the user asks you to remove items, repeat the exact paths, say whether they can be recovered, and wait for a yes. Prefer the Recycle Bin.
 
 If the user asks about the Sweelia app, say it is a separate Windows app from TIALLA, described in this plugin's README. This skill does not need it.

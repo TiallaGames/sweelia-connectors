@@ -1,6 +1,6 @@
 {
   "name": "sweelia",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Find what AI coding agents leave behind on Windows: logs, screenshots, build output and old temp files. Read-only list with sizes and advice on what to keep.",
   "author": {
     "name": "TIALLA",

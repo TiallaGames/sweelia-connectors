@@ -56,11 +56,17 @@ for (const kind of ['claude', 'codex']) {
 // The Claude directory takes local servers, hooks and scripts only from Verified organizations.
 // This edition is instructions alone: Claude lists leftovers with its own file tools.
 const lite = 'plugins/claude-directory/';
-put(lite + '.claude-plugin/plugin.json', { ...base, version: '1.0.0', displayName: 'Sweelia', icon: './.claude-plugin/icon.png',
+put(lite + '.claude-plugin/plugin.json', { ...base, version: '1.0.1', displayName: 'Sweelia', icon: './.claude-plugin/icon.png',
   description: 'Find what AI coding agents leave behind on Windows: logs, screenshots, build output and old temp files. Read-only list with sizes and advice on what to keep.',
   privacyPolicyUrl: base.repository + '/blob/main/PRIVACY.md', supportUrl: base.repository + '/issues', documentationUrl: base.repository + '/tree/main/plugins/claude-directory#readme' });
 put(lite + '.claude-plugin/icon.png', icon);
-put(lite + 'LICENSE', fs.readFileSync('LICENSE', 'utf8').replace(/\r\n/g, '\n'));
+put(lite + 'LICENSE', `Copyright 2026 TIALLA. All rights reserved.
+
+Permission is granted to obtain and use this plugin at no charge. Plugin
+catalogs may cache and distribute unmodified copies for that purpose. This
+permission does not grant rights to the separately distributed Sweelia
+Desktop application or TIALLA services.
+`);
 put('bundle/bridge.mjs', bridge);
 put('bundle/icon.png', icon);
 put('bundle/manifest.json', { manifest_version: '0.3', name, version, description, author, display_name: 'Sweelia', homepage: base.homepage, documentation: repo, support: repo + '/issues', icon: 'icon.png', keywords,
