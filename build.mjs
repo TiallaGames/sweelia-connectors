@@ -16,9 +16,11 @@ for(const kind of ['claude','codex']){
   const hooks={};
   for(const event of ['SessionStart','UserPromptSubmit','PostToolUse','Stop',...(claude?[]:['Interrupt'])])
     hooks[event]=[{hooks:[{type:'command',command,timeout:6}]}];
-  put(dir+'.'+kind+'-plugin/plugin.json',claude?{...base,network:{hosts:['tialla.org']}}:{...base,hooks:'./hooks/hooks.json',mcpServers:'./.mcp.json',skills:'./skills/',interface:{displayName:'Sweelia',shortDescription:description,developerName:'TIALLA',category:'Developer Tools'}});
+  put(dir+'.'+kind+'-plugin/plugin.json',claude?{...base,network:{hosts:['tialla.org']}}:{...base,version:'1.0.1',hooks:'./hooks/hooks.json',mcpServers:'./.mcp.json',skills:'./skills/',interface:{displayName:'Sweelia',shortDescription:description,developerName:'TIALLA',category:'Developer Tools'}});
   put(dir+'hooks/hooks.json',{hooks});
-  put(dir+'.mcp.json',{mcpServers:{sweelia:{command:'node',args:[root+'/bridge.mjs']}}});
+  // Codex 0.166 on Windows expands hook paths but leaves MCP arguments literal.
+  // Include the readable stdio entry directly so it never resolves from a user's project.
+  put(dir+'.mcp.json',{mcpServers:{sweelia:{command:'node',args:claude?[root+'/bridge.mjs']:['--input-type=module','--eval',fs.readFileSync('bridge.mjs','utf8')]}}});
   put(dir+'skills/review/SKILL.md',`---
 name: review
 description: Check the local Sweelia installation and open its review window when requested.
