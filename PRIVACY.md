@@ -8,6 +8,8 @@ This page covers the Sweelia connectors in this repository. Sweelia Desktop and 
 
 **Hooks.** With Sweelia Desktop installed, hooks pass the event type, session and agent identifiers, project folder, selected tool paths, and background and goal state to the app on your PC. They leave out prompts, commands, file contents and tool responses. Without the app, the hook after a session only measures leftovers. It keeps a small counter in `.sweelia-connector.json` in your user folder so the tip shows at most three times.
 
+**Companion.** In Claude Code a small character above the prompt compares the size of leftovers at the start of a session with later turns, on your PC only. She stores whether you showed or hid her in the plugin data of Claude Code.
+
 **Network.** The connector contacts tialla.org only when you install Sweelia Desktop. It requests the release details and the installer, and adds the name of the plugin that asked (`claude`, `codex` or `mcpb`). Like any web server, tialla.org sees your IP address. No file names, paths, prompts or identifiers are sent.
 
 **Questions or deletion requests:** hello@tialla.org

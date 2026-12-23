@@ -53,10 +53,14 @@ Tell your agent **“Install Sweelia Desktop”**. It asks you first, then downl
 | | Free | Pro |
 | --- | --- | --- |
 | Review, quarantine and restore by hand | ✓ | ✓ |
-| Desktop companion | ✓ | all animations |
+| Desktop companion | stands by and waves | all animations |
 | Automatic cleanup and rules across projects | | ✓ |
 
 Manual review is free and needs no account. A 14-day Pro trial starts in the app with a TIALLA account and no card. [See plans](https://tialla.org/sweelia?utm_source=github#pricing).
+
+## A small companion in Claude Code
+
+Without the desktop app, a small Sweelia stands above the prompt in the Claude desktop app and VS Code. She greets you when a session starts and, in the desktop app, when the pointer reaches her. At most once in a session she says that it left a lot behind. `/sweelia-pet` or her Hide button sends her away. Terminals show her words only.
 
 ## Tools
 

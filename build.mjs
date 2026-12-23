@@ -13,6 +13,8 @@ const version = bridge.match(/VERSION = '([\d.]+)'/)[1];
 const repo = 'https://github.com/TiallaGames/sweelia-connectors';
 const name = 'sweelia', author = { name: 'TIALLA', email: 'hello@tialla.org', url: 'https://tialla.org' };
 const description = 'Find and clean up what AI coding agents leave behind: logs, screenshots, build output and temp files. Preview works on its own. Quarantine and restore use the free Sweelia app for Windows.';
+// Its own number: the companion changes without a new release bundle.
+const claudeVersion = '1.2.0';
 const keywords = ['cleanup', 'disk-space', 'disk-full', 'build-artifacts', 'temp-files', 'logs', 'windows', 'claude-code', 'codex'];
 const base = { name, version, description, author, homepage: 'https://tialla.org/sweelia', repository: repo, license: 'SEE LICENSE IN LICENSE', keywords };
 const icon = fs.readFileSync('plugins/claude/.claude-plugin/icon.png');
@@ -29,7 +31,7 @@ description: Use when the user mentions a full disk, low disk space, leftover fi
 
 Use sweelia_scratch only for disposable output. Do not read chat histories or file contents. Do not delete files on the basis of the preview alone.
 `;
-put('.claude-plugin/marketplace.json', { name: 'tialla', owner: author, metadata: { description }, plugins: [{ ...base, category: 'productivity', source: './plugins/claude' }] });
+put('.claude-plugin/marketplace.json', { name: 'tialla', owner: author, metadata: { description }, plugins: [{ ...base, version: claudeVersion, category: 'productivity', source: './plugins/claude' }] });
 put('.agents/plugins/marketplace.json', { name: 'tialla', interface: { displayName: 'TIALLA' }, plugins: [{ name, source: { source: 'local', path: './plugins/codex' }, category: 'Developer Tools', policy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' } }] });
 for (const kind of ['claude', 'codex']) {
   const claude = kind === 'claude', root = claude ? '${CLAUDE_PLUGIN_ROOT}' : '${PLUGIN_ROOT}', dir = 'plugins/' + kind + '/';
@@ -37,12 +39,13 @@ for (const kind of ['claude', 'codex']) {
   const hooks = {};
   for (const event of ['SessionStart', 'UserPromptSubmit', 'PostToolUse', 'Stop', ...(claude ? [] : ['Interrupt'])])
     hooks[event] = [{ hooks: [{ type: 'command', command, timeout: 6 }] }];
-  put(dir + '.' + kind + '-plugin/plugin.json', claude ? { ...base, icon: './.claude-plugin/icon.png' } : {
+  put(dir + '.' + kind + '-plugin/plugin.json', claude ? { ...base, version: claudeVersion, icon: './.claude-plugin/icon.png', types: './types/index.d.ts' } : {
     ...base, hooks: './hooks/hooks.json', mcpServers: './.mcp.json', skills: './skills/',
     interface: { displayName: 'Sweelia', shortDescription: 'Clean up after your coding agents', longDescription: description, developerName: 'TIALLA', category: 'Developer Tools',
       websiteURL: 'https://tialla.org/sweelia', privacyPolicyURL: repo + '/blob/main/PRIVACY.md', brandColor: '#6A3DB1', logo: './assets/icon.png', composerIcon: './assets/icon.png',
       defaultPrompt: ['What did the last session leave behind?', 'What is filling up my disk?', 'Install Sweelia Desktop'] } });
-  put(dir + 'hooks/hooks.json', { hooks });
+  // The Claude edition also draws a small companion above the prompt: hooks/register.tsx.
+  put(dir + 'hooks/hooks.json', claude ? { modules: ['./register.tsx'], hooks } : { hooks });
   // Codex 0.166 on Windows expands hook paths but leaves MCP arguments literal.
   // Include the readable stdio entry directly so it never resolves from a user's project.
   if (!claude && bridge.length > 28000) throw Error('The Codex entry must fit in one Windows command line');
