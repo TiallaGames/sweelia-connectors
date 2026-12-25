@@ -110,4 +110,4 @@ If your client cannot show a question itself, the tool gives your agent a one-ti
 
 Edit `bridge.mjs`, `build.mjs` or this file, then run `node build.mjs` and `node test.mjs`. `node test.mjs --install` also installs the public build into a throwaway profile.
 
-The connector source is here to read and check. Sweelia Desktop is a separate, closed-source product. See [LICENSE](LICENSE).
+The connectors are open source under the [MIT License](LICENSE). Sweelia Desktop is a separate, closed-source product. The Sweelia name, icon, character and images are not covered by the MIT License.

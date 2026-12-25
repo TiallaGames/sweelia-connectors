@@ -1,3 +1,4 @@
+// Copyright (c) 2026 TIALLA. MIT License: https://github.com/TiallaGames/sweelia-connectors/blob/main/LICENSE
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,7 +8,7 @@ import { createHash, randomBytes, verify } from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 
 const { join } = path;
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 const local = process.env.LOCALAPPDATA || '';
 const app = join(local, 'Programs', 'Sweelia');
 const source = ['claude', 'codex', 'mcpb'].find(s => process.argv.includes(s)) || 'mcp';

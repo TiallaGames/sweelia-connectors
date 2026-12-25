@@ -1,6 +1,6 @@
 {
   "name": "sweelia",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Find what AI coding agents leave behind on Windows: logs, screenshots, build output and old temp files. Read-only list with sizes and advice on what to keep.",
   "author": {
     "name": "TIALLA",
@@ -9,7 +9,7 @@
   },
   "homepage": "https://tialla.org/sweelia",
   "repository": "https://github.com/TiallaGames/sweelia-connectors",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "keywords": [
     "cleanup",
     "disk-space",

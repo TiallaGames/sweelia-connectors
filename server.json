@@ -7,12 +7,12 @@
     "url": "https://github.com/TiallaGames/sweelia-connectors",
     "source": "github"
   },
-  "version": "1.2.0",
+  "version": "1.2.1",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/TiallaGames/sweelia-connectors/releases/download/v1.2.0/sweelia.mcpb",
-      "fileSha256": "baeb9c84162c545d98bb8665052c761bb11ce507fb5d81e70496776ef5c47fa4",
+      "identifier": "https://github.com/TiallaGames/sweelia-connectors/releases/download/v1.2.1/sweelia.mcpb",
+      "fileSha256": "679a126279f89f40d67368769423e612e2af4f7f96655e3d00ccd83aa3aed925",
       "transport": {
         "type": "stdio"
       }

@@ -1,6 +1,6 @@
 {
   "name": "sweelia",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Find and clean up what AI coding agents leave behind: logs, screenshots, build output and temp files. Cleans build leftovers with undo and sizes up developer caches. No account needed.",
   "author": {
     "name": "TIALLA",
@@ -9,7 +9,7 @@
   },
   "homepage": "https://tialla.org/sweelia",
   "repository": "https://github.com/TiallaGames/sweelia-connectors",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "keywords": [
     "cleanup",
     "disk-space",

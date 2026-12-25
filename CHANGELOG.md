@@ -1,3 +1,7 @@
+**The connectors are now open source under the MIT License.** Sweelia Desktop, the Sweelia name and the character art are separate and not included.
+
+New in 1.2:
+
 **Now it cleans, too.** Ask your agent to clean up and it sets build leftovers aside. Changed your mind? Ask it to undo. No desktop app or account needed.
 
 - New `sweelia_clean`, `sweelia_undo` and `sweelia_empty`: move build and test leftovers and old agent temp files aside after you say yes, put them back exactly, or free the space.

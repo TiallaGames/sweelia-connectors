@@ -14,7 +14,7 @@ const repo = 'https://github.com/TiallaGames/sweelia-connectors';
 const name = 'sweelia', author = { name: 'TIALLA', email: 'hello@tialla.org', url: 'https://tialla.org' };
 const description = 'Find and clean up what AI coding agents leave behind: logs, screenshots, build output and temp files. Cleans build leftovers with undo and sizes up developer caches. No account needed.';
 const keywords = ['cleanup', 'disk-space', 'disk-full', 'build-artifacts', 'temp-files', 'logs', 'windows', 'claude-code', 'codex'];
-const base = { name, version, description, author, homepage: 'https://tialla.org/sweelia', repository: repo, license: 'SEE LICENSE IN LICENSE', keywords };
+const base = { name, version, description, author, homepage: 'https://tialla.org/sweelia', repository: repo, license: 'MIT', keywords };
 const icon = fs.readFileSync('plugins/claude/.claude-plugin/icon.png');
 const tools = [['preview', 'List agent leftovers with sizes, read-only'], ['clean', 'Set build leftovers aside after the user agrees'], ['undo', 'Put everything back'], ['empty', 'Delete what was set aside, after the user agrees'], ['caches', 'Size up developer caches, read-only'], ['status', 'Check the desktop app'], ['install', 'Install the desktop app after the user agrees'], ['review', 'Open the review window'], ['scratch', 'Create a disposable folder']];
 
@@ -60,20 +60,14 @@ for (const kind of ['claude', 'codex']) {
 // The Claude directory takes local servers, hooks and scripts only from Verified organizations.
 // This edition is instructions alone: Claude lists leftovers with its own file tools.
 const lite = 'plugins/claude-directory/';
-put(lite + '.claude-plugin/plugin.json', { ...base, version: '1.0.2', displayName: 'Sweelia', icon: './.claude-plugin/icon.png',
+put(lite + '.claude-plugin/plugin.json', { ...base, version: '1.0.3', displayName: 'Sweelia', icon: './.claude-plugin/icon.png',
   description: 'Find what AI coding agents leave behind on Windows: logs, screenshots, build output and old temp files. Read-only list with sizes and advice on what to keep.',
   privacyPolicyUrl: base.repository + '/blob/main/PRIVACY.md', supportUrl: base.repository + '/issues', documentationUrl: base.repository + '/tree/main/plugins/claude-directory#readme' });
 put(lite + '.claude-plugin/icon.png', icon);
-put(lite + 'LICENSE', `Copyright 2026 TIALLA. All rights reserved.
-
-Permission is granted to obtain and use this plugin at no charge. Plugin
-catalogs may cache and distribute unmodified copies for that purpose. This
-permission does not grant rights to the separately distributed Sweelia
-Desktop application or TIALLA services.
-`);
+put(lite + 'LICENSE', fs.readFileSync('LICENSE', 'utf8').replace(/\r\n/g, '\n'));
 put('bundle/bridge.mjs', bridge);
 put('bundle/icon.png', icon);
-put('bundle/manifest.json', { manifest_version: '0.3', name, version, description, author, display_name: 'Sweelia', homepage: base.homepage, documentation: repo, support: repo + '/issues', icon: 'icon.png', keywords,
+put('bundle/manifest.json', { manifest_version: '0.3', name, version, description, author, display_name: 'Sweelia', homepage: base.homepage, documentation: repo, support: repo + '/issues', icon: 'icon.png', license: 'MIT', keywords,
   repository: { type: 'git', url: repo }, privacy_policies: [repo + '/blob/main/PRIVACY.md'],
   compatibility: { platforms: ['win32'], runtimes: { node: '>=18' } },
   server: { type: 'node', entry_point: 'bridge.mjs', mcp_config: { command: 'node', args: ['${__dirname}/bridge.mjs', 'mcpb'] } },
