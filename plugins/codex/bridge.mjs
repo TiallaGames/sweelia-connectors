@@ -4,9 +4,10 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomBytes, verify } from 'node:crypto';
+import { Worker } from 'node:worker_threads';
 
 const { join } = path;
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const local = process.env.LOCALAPPDATA || '';
 const app = join(local, 'Programs', 'Sweelia');
 const source = ['claude', 'codex', 'mcpb'].find(s => process.argv.includes(s)) || 'mcp';
@@ -29,47 +30,68 @@ function run(script, args, input, timeout) {
   return spawnSync(join(app, 'node.exe'), [join(app, script), ...args], { encoding: 'utf8', input, timeout, windowsHide: true, maxBuffer: 262144 });
 }
 
-// Read-only leftovers scan. It reads names, sizes and dates, never file contents, and never follows links.
-const outputs = /^(obj|\.next|\.nuxt|\.turbo|\.parcel-cache|__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.nyc_output|coverage|test-results|playwright-report|TestResults)$/;
+// Leftovers scan. It reads names, sizes and dates, never file contents, and never follows links.
+const outputs = /^(obj|\.next|\.nuxt|\.turbo|\.parcel-cache|\.svelte-kit|\.angular|\.vite|__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.nyc_output|coverage|test-results|playwright-report|TestResults)$/;
 const packages = /^(node_modules|\.venv)$/;
 const unsure = /^(build|dist|out|bin|release)$/i;
-const looseFile = /\.(log|tmp|dmp|obj|pdb|ilk)$/i;
+const looseFile = /\.(log|tmp|dmp|ilk)$/i;
+// .obj can be a 3D model and .pdb can belong to a release.
+const looseUnsure = /\.(obj|pdb)$/i;
+const HELD = '.sweelia-held';
 const shot = /(screen-?shot|^shot)[^\\/]*\.(png|jpe?g|webp)$/i;
 const agentTemp = /^(claude|tmpclaude|codex|gemini|cursor|playwright|puppeteer|pytest-of|vitest|jest|npm-|pip-)|\.node$/i;
-const DAY = 86400000;
+const DAY = 86400000, BUSY = 1800000;
 const list = dir => { try { return fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; } };
 const stat = file => { try { return fs.lstatSync(file); } catch { return null; } };
 function sizeOf(target, clock) {
-  let bytes = 0, newest = 0;
+  let bytes = 0, newest = 0, whole = true;
   const todo = [target];
   while (todo.length) {
-    if (clock.over()) break;
+    if (clock.over()) { whole = false; break; }
     const at = todo.pop(), s = stat(at);
     if (!s || s.isSymbolicLink()) continue;
     newest = Math.max(newest, s.mtimeMs);
     if (s.isDirectory()) for (const e of list(at)) todo.push(join(at, e.name));
     else bytes += s.size;
   }
-  return { bytes, newest };
+  return { bytes, newest, whole };
+}
+// Paths Git tracks, relative to root. null: this is a repository but Git could not answer.
+function tracked(root) {
+  const git = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', timeout: 4000, windowsHide: true, maxBuffer: 134217728 });
+  if (git.status === 0) return git.stdout.toLowerCase().split('\0').filter(Boolean);
+  for (let at = root; ; at = path.dirname(at)) {
+    if (stat(join(at, '.git'))) return null;
+    if (at === path.dirname(at)) return [];
+  }
 }
 function scan(root, limit) {
   const end = Date.now() + limit;
   const clock = { partial: false, over() { return Date.now() > end ? (this.partial = true) : false; } };
   const groups = { leftover: [], check: [], packages: [], temp: [] };
-  const add = (group, file) => { const s = sizeOf(file, clock); if (s.bytes) groups[group].push({ file, ...s }); };
+  const known = root ? tracked(root) : [], files = new Set(known), dirs = new Set();
+  for (const f of files) for (let i = f.indexOf('/'); i > 0; i = f.indexOf('/', i + 1)) dirs.add(f.slice(0, i));
+  const add = (group, file) => {
+    const name = path.relative(root || file, file).replaceAll('\\', '/').toLowerCase();
+    // Committed files are part of the project, whatever they are called.
+    if (group !== 'temp' && (files.has(name) || dirs.has(name))) return;
+    groups[group].push({ file });
+  };
   const walk = (dir, depth) => {
-    const entries = list(dir);
+    const entries = list(dir), unity = entries.some(x => x.name === 'ProjectSettings');
+    // Another repository or agent worktree is its own project.
+    if (depth && entries.some(x => x.name === '.git')) return;
     for (const e of entries) {
       if (clock.over()) return;
-      if (e.isSymbolicLink() || e.name === '.git') continue;
+      if (e.isSymbolicLink() || e.name === '.git' || e.name === HELD) continue;
       const full = join(dir, e.name);
       if (e.isDirectory()) {
         if (outputs.test(e.name) || (e.name === 'target' && entries.some(x => x.name === 'Cargo.toml'))) add('leftover', full);
-        else if (packages.test(e.name)) add('packages', full);
+        else if (packages.test(e.name) || (unity && e.name === 'Library')) add('packages', full);
         else if (unsure.test(e.name)) add('check', full);
         else if (depth < 6) walk(full, depth + 1);
       } else if (looseFile.test(e.name)) add('leftover', full);
-      else if (shot.test(e.name)) add('check', full);
+      else if (shot.test(e.name) || looseUnsure.test(e.name)) add('check', full);
     }
   };
   if (root) walk(root, 0);
@@ -80,10 +102,12 @@ function scan(root, limit) {
     const full = join(temp, e.name), s = stat(full);
     if (s && now - s.mtimeMs > DAY) add('temp', full);
   }
+  // Measured last and in this order, so that a huge package folder cannot use up the time for the rest.
+  for (const g of ['leftover', 'temp', 'check', 'packages']) groups[g] = groups[g].map(x => ({ ...x, ...sizeOf(x.file, clock) })).filter(x => x.bytes);
   // Something touched in the last day may belong to a session that is still running.
   groups.temp = groups.temp.filter(x => now - x.newest > DAY);
   for (const g of Object.values(groups)) g.sort((a, b) => b.bytes - a.bytes);
-  return { groups, partial: clock.partial };
+  return { groups, partial: clock.partial, safe: known !== null };
 }
 const total = items => items.reduce((n, x) => n + x.bytes, 0);
 const human = n => n >= 1073741824 ? (n / 1073741824).toFixed(1) + ' GB' : n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
@@ -94,7 +118,7 @@ function workspace(given) {
   return root;
 }
 function preview(given) {
-  const root = workspace(given), { groups, partial } = scan(root, 6000), lines = [];
+  const root = workspace(given), { groups, partial, safe } = scan(root, 6000), lines = [];
   const show = (title, items, base, max = 6) => {
     if (!items.length) return;
     lines.push(title + ': ' + human(total(items)) + ' in ' + items.length + (items.length === 1 ? ' item' : ' items'));
@@ -104,14 +128,151 @@ function preview(given) {
   lines.push(root ? 'Project: ' + root : 'No project folder was scanned. Pass workspace with the absolute project path.');
   show('Build and test leftovers, normally recreated by the next build', groups.leftover, root);
   show('Check before removing, may contain deliverables', groups.check, root);
-  show('Installed packages, can be reinstalled', groups.packages, root, 3);
+  show('Installed packages and engine caches, slow to recreate', groups.packages, root, 3);
   show('Old agent files in the Windows temp folder, untouched for a day', groups.temp, os.tmpdir());
   if (!Object.values(groups).some(g => g.length)) lines.push('No typical agent leftovers found.');
   if (partial) lines.push('The scan stopped at its time limit, so real totals may be higher.');
+  const held = [root, os.tmpdir()].flatMap(b => b ? readHeld(b) : []);
+  if (held.length) lines.push('Set aside earlier: ' + human(total(held)) + '. sweelia_undo puts it back, sweelia_empty frees the space.');
   lines.push('Nothing was changed.');
-  if (installed()) lines.push('Next: sweelia_review opens the list where the user can quarantine files and restore them.');
-  else if (windows) lines.push('Next: Sweelia Desktop (free for manual review) quarantines files with restore and lists leftovers after each session. If the user wants that, call sweelia_install. Details: ' + site);
+  if (cleanable(groups, safe).length) lines.push('Next: sweelia_clean sets aside the build and test leftovers and old temp files after the user agrees. sweelia_undo reverses it.');
+  if (installed()) lines.push('Or: sweelia_review opens the list where the user can quarantine files and restore them.');
+  else if (windows) lines.push(pitch());
   return lines.join('\n');
+}
+// Mentioned once per run, so the agent does not turn it into nagging.
+let pitched = false;
+function pitch() {
+  if (pitched || !windows || installed()) return '';
+  pitched = true;
+  return 'Sweelia Desktop (free for manual review) sorts leftovers by agent session, checks the whole PC and restores single files for seven days. If the user wants that, call sweelia_install. Details: ' + site;
+}
+
+// Cleaning. Files are renamed into a holding folder on the same drive, so undo is exact and nothing is copied.
+// Only what the next build recreates and old agent temp files qualify, never the other groups.
+const cleanable = (groups, safe) => [...(safe ? groups.leftover : []), ...groups.temp].filter(x => x.whole && Date.now() - x.newest > BUSY);
+const heldDir = base => join(base, HELD);
+const inside = (base, file) => { const r = path.relative(base, file); return !!r && r.split(path.sep)[0] !== '..' && !path.isAbsolute(r); };
+function readHeld(base) {
+  const dir = heldDir(base);
+  if (!stat(dir)?.isDirectory()) return [];
+  try {
+    // The list lives in the project, so it is checked like any other input.
+    return JSON.parse(fs.readFileSync(join(dir, 'list.json'), 'utf8')).filter(x => typeof x.from === 'string' && /^\d+-[0-9a-f]+$/.test(x.id)
+      && inside(base, join(base, x.from)) && !inside(dir, join(base, x.from)) && stat(join(dir, x.id)))
+      .map(x => ({ id: x.id, from: x.from, bytes: Number(x.bytes) || 0 }));
+  } catch { return []; }
+}
+const saveHeld = (base, items) => {
+  const file = join(heldDir(base), 'list.json');
+  fs.writeFileSync(file + '.new', JSON.stringify(items));
+  fs.renameSync(file + '.new', file);
+};
+function setAside(base, items) {
+  const dir = heldDir(base), moved = [];
+  if (!items.length) return moved;
+  if (!stat(dir)) fs.mkdirSync(dir);
+  if (!stat(dir).isDirectory()) throw Error(dir + ' is not a normal folder. Nothing was moved.');
+  fs.writeFileSync(join(dir, '.gitignore'), '*\n');
+  const old = readHeld(base);
+  const next = items.map((x, i) => ({ id: i + '-' + randomBytes(6).toString('hex'), from: path.relative(base, x.file), bytes: x.bytes }));
+  saveHeld(base, [...old, ...next]); // Written first: a crash halfway stays undoable.
+  for (const x of next) try { fs.renameSync(join(base, x.from), join(dir, x.id)); moved.push(x); } catch {}
+  saveHeld(base, [...old, ...moved]);
+  return moved;
+}
+// A person has to say yes: through the client's own dialog, or by a code the agent sends back afterwards.
+const codes = new Map();
+async function consent(key, message, tool, confirm) {
+  if (confirm && codes.get(confirm) === key) { codes.delete(confirm); return ''; }
+  const answer = canAsk ? await ask(message) : 'failed';
+  if (answer === 'accept') return '';
+  if (answer !== 'failed') return 'The user did not agree, so nothing was changed. Do not ask again in this session.';
+  const code = randomBytes(4).toString('hex');
+  codes.set(code, key);
+  return 'Nothing was changed yet. Show this to the user and wait for a clear yes:\n' + message + '\nAfter they agree, call ' + tool + ' again with the same arguments and confirm "' + code + '".';
+}
+async function clean({ workspace: given, paths, confirm }) {
+  const root = workspace(given), temp = os.tmpdir(), { groups, safe } = scan(root, 20000);
+  let items = cleanable(groups, safe);
+  if (paths) {
+    const want = new Set(paths.flatMap(p => [root, temp].filter(Boolean).map(b => path.resolve(b, p).toLowerCase())));
+    items = items.filter(x => want.has(x.file.toLowerCase()));
+  }
+  const why = safe ? '' : ' Git did not answer, so project files were left alone.';
+  if (!items.length) return 'Nothing qualifies. Only build and test leftovers and old agent temp files can be cleaned here, and not while they changed in the last 30 minutes.' + why;
+  const key = JSON.stringify([root, items.map(x => x.file).sort()]);
+  const shown = items.sort((a, b) => b.bytes - a.bytes).slice(0, 8).map(x => '  ' + human(x.bytes).padStart(9) + '  ' + x.file);
+  const no = await consent(key, 'Set aside ' + human(total(items)) + ' in ' + items.length + (items.length === 1 ? ' item' : ' items') + '? This can be undone.\n'
+    + shown.join('\n') + (items.length > 8 ? '\n  and ' + (items.length - 8) + ' more' : ''), 'sweelia_clean', confirm);
+  if (no) return no;
+  // Look again after the wait: a build may have started meanwhile.
+  items = items.filter(x => { const s = sizeOf(x.file, { over: () => false }); return Date.now() - s.newest > BUSY; });
+  const isTemp = x => groups.temp.includes(x);
+  const moved = [...(root ? setAside(root, items.filter(x => !isTemp(x))) : []), ...setAside(temp, items.filter(isTemp))];
+  const missed = items.length - moved.length;
+  return ['Set aside ' + human(total(moved)) + ' in ' + moved.length + (moved.length === 1 ? ' item.' : ' items.') + (missed ? ' ' + missed + ' in use or protected, left in place.' : '') + why,
+    'The space is not free yet. Suggest that the user runs a build or test first. sweelia_undo puts everything back. sweelia_empty deletes it for good.', pitch()].filter(Boolean).join('\n');
+}
+function undo(given) {
+  let back = 0, bytes = 0;
+  const stuck = [];
+  for (const base of [workspace(given), os.tmpdir()]) {
+    const items = base ? readHeld(base) : [], left = [];
+    for (const x of items) {
+      const to = join(base, x.from);
+      try {
+        if (stat(to)) throw Error();
+        fs.mkdirSync(path.dirname(to), { recursive: true });
+        if (path.dirname(to) !== base && !inside(fs.realpathSync(base), fs.realpathSync(path.dirname(to)))) throw Error();
+        fs.renameSync(join(heldDir(base), x.id), to);
+        back++; bytes += x.bytes;
+      } catch { left.push(x); stuck.push(to); }
+    }
+    if (items.length) left.length ? saveHeld(base, left) : fs.rmSync(heldDir(base), { recursive: true, force: true });
+  }
+  if (!back && !stuck.length) return 'Nothing is set aside for this project.';
+  return 'Put back ' + back + (back === 1 ? ' item, ' : ' items, ') + human(bytes) + '.' + (stuck.length ? ' Not replaced, because something newer is there or it is in use:\n  ' + stuck.slice(0, 8).join('\n  ') : '');
+}
+async function empty({ workspace: given, confirm }) {
+  const bases = [workspace(given), os.tmpdir()].filter(b => b && readHeld(b).length), items = bases.flatMap(readHeld);
+  if (!items.length) return 'Nothing is set aside for this project.';
+  const no = await consent('empty' + JSON.stringify([bases, items]), 'Permanently delete ' + human(total(items)) + ' in ' + items.length + ' set-aside items? This cannot be undone.', 'sweelia_empty', confirm);
+  if (no) return no;
+  for (const b of bases) fs.rmSync(heldDir(b), { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+  return ['Freed ' + human(total(items)) + '.', pitch()].filter(Boolean).join('\n');
+}
+
+// Shared developer caches: sizes and each tool's own command. Nothing here is cleaned by Sweelia connectors.
+// One thread per folder: these hold up to a million small files.
+const sizeSoon = (dir, end) => new Promise(resolve => {
+  const code = 'const fs = require("node:fs"), path = require("node:path"), { join } = path, { workerData: [dir, end], parentPort } = require("node:worker_threads");'
+    + 'const list = ' + list + ', stat = ' + stat + ';' + sizeOf + 'parentPort.postMessage(sizeOf(dir, { over: () => Date.now() > end }));';
+  new Worker(code, { eval: true, workerData: [dir, end] }).once('message', resolve).once('error', () => resolve({ bytes: 0 }));
+});
+async function caches() {
+  const home = os.homedir(), at = (base, ...p) => join(base, ...p), end = Date.now() + 12000;
+  const rows = (await Promise.all([
+    ['npm cache', at(local, 'npm-cache'), 'npm cache clean --force'],
+    ['pnpm store', at(local, 'pnpm', 'store'), 'pnpm store prune'],
+    ['Yarn cache', at(local, 'Yarn', 'Cache'), 'yarn cache clean'],
+    ['pip cache', at(local, 'pip', 'Cache'), 'pip cache purge'],
+    ['uv cache', at(local, 'uv', 'cache'), 'uv cache prune'],
+    ['Playwright browsers', at(local, 'ms-playwright'), 'npx playwright uninstall --all, then reinstall the ones you use'],
+    ['Puppeteer browsers', at(home, '.cache', 'puppeteer'), 'npx puppeteer browsers clear'],
+    ['NuGet packages', at(home, '.nuget', 'packages'), 'dotnet nuget locals global-packages --clear'],
+    ['Cargo registry', at(home, '.cargo', 'registry'), 'downloaded again when needed'],
+    ['Gradle caches', at(home, '.gradle', 'caches'), 'downloaded again when needed'],
+    ['Hugging Face models', at(home, '.cache', 'huggingface'), 'hf cache prune, or choose models by hand'],
+    ['Claude Code data', at(home, '.claude'), 'keep: chat history and settings'],
+    ['Codex data', at(home, '.codex'), 'keep: chat history and settings'],
+  ].filter(([, dir]) => path.isAbsolute(dir) && stat(dir)?.isDirectory())
+    .map(async ([name, dir, hint]) => ({ name, hint, ...await sizeSoon(dir, end) })))).filter(r => r.bytes > 1048576);
+  if (!rows.length) return 'No large developer caches found.';
+  rows.sort((a, b) => b.bytes - a.bytes);
+  return ['Developer caches and agent data on this PC: ' + human(total(rows)) + (rows.every(r => r.whole) ? '' : ' or more'),
+    ...rows.map(r => human(r.bytes).padStart(10) + (r.whole ? ' ' : '+') + ' ' + r.name + '  (' + r.hint + ')'),
+    'Read-only. Every project shares these, so the next install downloads them again. Run a command only if the user asks.', pitch()].filter(Boolean).join('\n');
 }
 
 // Installation. Two gates: a signed release and a person who said yes.
@@ -181,15 +342,9 @@ async function requestInstall(confirm) {
   const have = installed();
   if (have) return 'Sweelia Desktop ' + have + ' is already installed.';
   if (!job) {
-    const r = offer?.release || await latest();
-    if (canAsk) {
-      const answer = await ask(describe(r));
-      if (answer === 'decline') return 'The user declined. Do not ask again in this session.';
-      if (answer !== 'accept') return 'The user did not approve, so nothing was installed. They can install it later from ' + site;
-    } else if (!offer || confirm !== offer.code) {
-      offer = { release: r, code: randomBytes(4).toString('hex') };
-      return 'Nothing is installed yet. Show this to the user and wait for a clear yes:\n' + describe(r) + '\nAfter they agree, call sweelia_install with confirm "' + offer.code + '".';
-    }
+    const r = offer || await latest();
+    const no = await consent('install' + r.sha256, describe(r), 'sweelia_install', confirm);
+    if (no) { offer = r; return no; }
     offer = null;
     job = { progress: 0 };
     job.done = install(r).then(text => ({ text }), error => ({ error })).then(result => (job = null, last = result));
@@ -223,12 +378,19 @@ const tool = (name, title, description, call, hints = {}, properties = {}) => ({
   name, title, description, inputSchema: { type: 'object', properties, additionalProperties: false },
   annotations: { title, readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false, ...hints } } });
 const readOnly = { readOnlyHint: true, idempotentHint: true };
+const place = { workspace: { type: 'string', description: 'Absolute path of the current project' } };
+const code = { confirm: { type: 'string', description: 'Code from the first call, sent only after the user said yes' } };
 const tools = [
   tool('sweelia_preview', 'Preview agent leftovers', 'Use when the user mentions a full disk, leftover files, logs, screenshots, build output or cleaning up after AI coding agents. Lists build and test leftovers in the project plus old agent files in the Windows temp folder, with sizes. Read-only. Works without Sweelia Desktop.',
-    a => preview(a.workspace), readOnly, { workspace: { type: 'string', description: 'Absolute path of the current project' } }),
+    a => preview(a.workspace), readOnly, place),
+  tool('sweelia_clean', 'Clean with undo', 'Set aside build and test leftovers of the project and old agent temp files. Asks the user first, moves instead of deleting, and never touches committed files, installed packages, final builds or anything changed in the last 30 minutes. Call sweelia_preview before it.',
+    clean, { destructiveHint: true }, { ...place, paths: { type: 'array', items: { type: 'string' }, description: 'Only these paths from the preview. Leave out for all that qualify' }, ...code }),
+  tool('sweelia_undo', 'Undo the cleanup', 'Put everything sweelia_clean set aside for this project back in place. Never overwrites newer files.', a => undo(a.workspace), { idempotentHint: true }, place),
+  tool('sweelia_empty', 'Free the space', 'Permanently delete what sweelia_clean set aside for this project. Asks the user first.', empty, { destructiveHint: true }, { ...place, ...code }),
+  tool('sweelia_caches', 'Size up developer caches', 'Use when the disk is full and the project is not the reason. Shows the size of npm, pip, Playwright, NuGet, Hugging Face and similar caches and of agent data, with the command that clears each. Read-only.', caches, readOnly),
   tool('sweelia_status', 'Sweelia status', 'Check whether Sweelia Desktop is installed or still downloading.', status, readOnly),
   tool('sweelia_install', 'Install Sweelia Desktop', 'Install the free Sweelia Desktop app for Windows. Call only when the user wants it. Asks for confirmation, then downloads the installer from tialla.org, verifies its signature and runs it.',
-    a => requestInstall(a.confirm), { openWorldHint: true }, { confirm: { type: 'string', description: 'Code from the first call, sent only after the user said yes' } }),
+    a => requestInstall(a.confirm), { openWorldHint: true }, code),
   tool('sweelia_review', 'Open Sweelia review', 'Open the local Sweelia review window, where the user decides what to keep, quarantine or restore. Selects and deletes nothing.', () => desktop('review')),
   tool('sweelia_scratch', 'Create a disposable folder', 'Create a folder for disposable test output. Never put deliverables or secrets there. Desktop retention rules apply.', () => desktop('scratch')),
 ];
@@ -255,13 +417,13 @@ async function handle({ id, method, params, result, error: failed }) {
     canAsk = !!params?.capabilities?.elicitation;
     return send({ id, result: { protocolVersion: ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'].includes(params?.protocolVersion) ? params.protocolVersion : '2025-06-18',
       capabilities: { tools: {} }, serverInfo: { name: 'sweelia', title: 'Sweelia', version: VERSION },
-      instructions: 'Sweelia finds what coding agents leave behind on Windows. For full disks, leftover files or cleanup questions, start with the read-only sweelia_preview.' } });
+      instructions: 'Sweelia finds what coding agents leave behind on Windows. For full disks, leftover files or cleanup questions, start with the read-only sweelia_preview, then offer sweelia_clean, which can be undone.' } });
   }
   if (method === 'ping') return send({ id, result: {} });
   if (method === 'tools/list') return send({ id, result: { tools: tools.map(t => t.public) } });
   if (method !== 'tools/call') return error(-32601, 'Unknown method');
   const found = tools.find(t => t.public.name === params?.name), args = params?.arguments ?? {};
-  if (!found || Object.entries(args).some(([k, v]) => !Object.hasOwn(found.public.inputSchema.properties, k) || typeof v !== 'string')) return error(-32602, 'Unknown tool or invalid arguments');
+  if (!found || Object.entries(args).some(([k, v]) => !Object.hasOwn(found.public.inputSchema.properties, k) || !(typeof v === 'string' || (k === 'paths' && Array.isArray(v) && v.every(p => typeof p === 'string'))))) return error(-32602, 'Unknown tool or invalid arguments');
   try { send({ id, result: { content: [{ type: 'text', text: await found.call(args) }] } }); }
   catch (e) { send({ id, result: { isError: true, content: [{ type: 'text', text: e.message }] } }); }
 }

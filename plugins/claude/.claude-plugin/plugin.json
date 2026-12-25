@@ -1,7 +1,7 @@
 {
   "name": "sweelia",
-  "version": "1.1.0",
-  "description": "Find and clean up what AI coding agents leave behind: logs, screenshots, build output and temp files. Preview works on its own. Quarantine and restore use the free Sweelia app for Windows.",
+  "version": "1.2.0",
+  "description": "Find and clean up what AI coding agents leave behind: logs, screenshots, build output and temp files. Cleans build leftovers with undo and sizes up developer caches. No account needed.",
   "author": {
     "name": "TIALLA",
     "email": "hello@tialla.org",

@@ -2,17 +2,17 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.TiallaGames/sweelia",
   "title": "Sweelia",
-  "description": "Find what AI coding agents leave behind on Windows. Preview, quarantine and restore.",
+  "description": "Find what AI coding agents leave behind on Windows. Clean with undo, size up caches.",
   "repository": {
     "url": "https://github.com/TiallaGames/sweelia-connectors",
     "source": "github"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/TiallaGames/sweelia-connectors/releases/download/v1.1.0/sweelia.mcpb",
-      "fileSha256": "4c1b6ae392ea67367fcfaca8c2c10ec6d02c346e6e456e87841c836e9b05f723",
+      "identifier": "https://github.com/TiallaGames/sweelia-connectors/releases/download/v1.2.0/sweelia.mcpb",
+      "fileSha256": "baeb9c84162c545d98bb8665052c761bb11ce507fb5d81e70496776ef5c47fa4",
       "transport": {
         "type": "stdio"
       }
